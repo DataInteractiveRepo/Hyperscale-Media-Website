@@ -1,0 +1,8 @@
+node_modules/
+dist/
+deployed-backup*.html
+*.local
+.env
+# Never commit server secrets
+server/config.php
+server/data/
