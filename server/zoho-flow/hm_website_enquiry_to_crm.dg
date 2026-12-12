@@ -152,6 +152,12 @@ map hm_website_enquiry_to_crm(string payload)
 				headers:hdr
 				connection:"admin_zoho_crm_all"
 			];
+			if(ac.get("data") == null)
+			{
+				out.put("status","error");
+				out.put("message","Account create failed: " + ac.toString());
+				return out;
+			}
 			accId = ac.get("data").get(0).get("details").get("id").toString();
 		}
 		// ---- contact: find by email, else create
@@ -200,6 +206,12 @@ map hm_website_enquiry_to_crm(string payload)
 				headers:hdr
 				connection:"admin_zoho_crm_all"
 			];
+			if(cc.get("data") == null)
+			{
+				out.put("status","error");
+				out.put("message","Contact create failed: " + cc.toString());
+				return out;
+			}
 			contId = cc.get("data").get(0).get("details").get("id").toString();
 		}
 		// ---- create deal
@@ -227,6 +239,12 @@ map hm_website_enquiry_to_crm(string payload)
 			headers:hdr
 			connection:"admin_zoho_crm_all"
 		];
+		if(dc.get("data") == null)
+		{
+			out.put("status","error");
+			out.put("message","Deal create failed: " + dc.toString());
+			return out;
+		}
 		r0 = dc.get("data").get(0);
 		code = ifnull(r0.get("code"),"").toString();
 		if(code == "SUCCESS")
@@ -305,7 +323,7 @@ map hm_website_enquiry_to_crm(string payload)
 			headers:hdr
 			connection:"admin_zoho_crm_all"
 		];
-		if(ifnull(uc.get("data").get(0).get("code"),"").toString() != "SUCCESS")
+		if(uc.get("data") == null || ifnull(uc.get("data").get(0).get("code"),"").toString() != "SUCCESS")
 		{
 			out.put("status","error");
 			out.put("message","Deal update failed: " + uc.toString());
