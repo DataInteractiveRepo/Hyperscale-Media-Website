@@ -10,11 +10,11 @@ return [
     // Hosts allowed to post enquiries (Origin / Referer check).
     'allowed_hosts' => ['hyperscalemedia.com.au', 'www.hyperscalemedia.com.au'],
 
-    // Triage: budgets at or above this AUD amount, starting within 30 days, are "priority".
-    'priority_budget_min' => 1500,
+    // A plain-text copy of every submitted step is emailed here. Empty to disable.
+    'notify_email' => 'sales@hyperscalemedia.com.au',
 
     // Where delivery failures are reported (PHP mail()). Empty to disable.
-    'alert_email' => '',
+    'alert_email' => 'sales@hyperscalemedia.com.au',
 
     // Abuse limits per IP (hashed) per hour.
     'max_contacts_per_hour' => 8,

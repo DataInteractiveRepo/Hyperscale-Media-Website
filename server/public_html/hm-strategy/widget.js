@@ -18,7 +18,7 @@
   var cfg = {
     endpoint: ((script && script.getAttribute("data-endpoint")) || "/hm-strategy").replace(/\/$/, ""),
     privacy: (script && script.getAttribute("data-privacy")) || "",
-    fallback: (script && script.getAttribute("data-fallback")) || "hello@hyperscalemedia.com",
+    fallback: (script && script.getAttribute("data-fallback")) || "hello@hyperscalemedia.com.au",
   };
 
   var SERVICES = [

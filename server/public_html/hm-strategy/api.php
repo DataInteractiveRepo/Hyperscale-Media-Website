@@ -85,3 +85,8 @@ try {
 } catch (Throwable $e) {
     error_log('hm-strategy: deliver failed: ' . $e->getMessage());
 }
+try {
+    hm_notify($res['key'], $stage);
+} catch (Throwable $e) {
+    error_log('hm-strategy: notify failed: ' . $e->getMessage());
+}

@@ -466,8 +466,8 @@ function Team() {
             <div className="hud text-[var(--teal)]">A typical month with us</div>
             <div className="mt-7 space-y-5">
               {[
-                ["Wk 1", "Strategy call, ICP sharpening, hook bank, first scripts"],
-                ["Wk 2", "First creative drop — UGC set + statics, live for testing"],
+                ["Wk 1", "Strategy call, hook bank, first scripts — first creative drop live for testing"],
+                ["Wk 2", "Full UGC set + statics; early read on what's working"],
                 ["Wk 3", "Performance read; winners scaled into TVC-grade cuts"],
                 ["Wk 4", "Second drop + next month's plan, in one page not forty"],
               ].map(([w, d]) => (
@@ -507,7 +507,7 @@ function Contact() {
           you work with us or not.
         </p>
         <div className="mt-10 flex flex-wrap items-center justify-center gap-7">
-          <CTA href="mailto:hello@hyperscalemedia.com?subject=Strategy%20call" strategy="contact">Request a strategy call</CTA>
+          <CTA href="mailto:hello@hyperscalemedia.com.au?subject=Strategy%20call" strategy="contact">Request a strategy call</CTA>
           <CTA href="#work" ghost>
             Rewatch the work
           </CTA>
@@ -530,7 +530,8 @@ function Footer() {
           </span>
         </div>
         <p className="hud-sm text-[var(--faint)]">
-          Own attention. Drive results. · © 2026 Hyperscale Media
+          Own attention. Drive results. · © 2026 Hyperscale Media ·{" "}
+          <a href="/privacy/" className="link-underline hover:text-[var(--text)]">Privacy</a>
         </p>
       </div>
     </footer>

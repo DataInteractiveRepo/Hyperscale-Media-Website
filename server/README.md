@@ -55,9 +55,13 @@ Flow should **upsert by `enquiry_key`** (create on first sight, update after).
 | cta_source | `header`, `hero` or `contact` |
 | page, site, intake_version | |
 
-Triage: `priority` = starts within 30 days and budget band starts at or above
-`priority_budget_min` (A$1,500). `exploratory` = under A$1,500 or "Just exploring".
+Triage: `priority` = completed the whole form (step 2 plus all three step-3
+questions) and chose "Within 30 days". `exploratory` = "Just exploring".
 Everything else with a brief, or a skipped brief, is `discovery`.
+
+Email: every submitted step (not skips) is emailed as plain text to `notify_email`
+(sales@hyperscalemedia.com.au), Reply-To set to the enquirer. Delivery failures to
+Flow are emailed to `alert_email` by the cron worker.
 
 ## Abuse controls
 

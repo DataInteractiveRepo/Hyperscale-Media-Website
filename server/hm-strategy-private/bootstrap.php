@@ -19,7 +19,7 @@ function hm_config(): array
         $cfg = require $file;
         $cfg += [
             'allowed_hosts' => [],
-            'priority_budget_min' => 1500,
+            'notify_email' => '',
             'alert_email' => '',
             'max_contacts_per_hour' => 8,
             'alert_after_seconds' => 900,
@@ -192,18 +192,23 @@ function hm_clean_listen(array $in): array
 
 function hm_triage(array $d): string
 {
+    // Priority: completed the whole form (step 2 and all three step-3 questions)
+    // and wants to start within 30 days. Budget does not affect priority.
     $brief = $d['brief'] ?? [];
+    $listen = $d['listen'] ?? [];
     $status = $brief['status'] ?? 'pending';
     if ($status !== 'submitted') {
         return $status === 'skipped' ? 'discovery' : 'awaiting_brief';
     }
-    $min = (int) hm_config()['priority_budget_min'];
-    $floor = HM_BUDGETS[$brief['budget']] ?? null;
-    if ($brief['start_timing'] === 'Just exploring' || $brief['budget'] === 'Under A$1,500') {
-        return 'exploratory';
-    }
-    if ($brief['start_timing'] === 'Within 30 days' && $floor !== null && $floor >= $min) {
+    $fullListen = ($listen['status'] ?? '') === 'answered'
+        && ($listen['current_marketing'] ?? '') !== ''
+        && ($listen['change_reason'] ?? '') !== ''
+        && ($listen['top_priority'] ?? '') !== '';
+    if ($brief['start_timing'] === 'Within 30 days' && $fullListen) {
         return 'priority';
+    }
+    if ($brief['start_timing'] === 'Just exploring') {
+        return 'exploratory';
     }
     return 'discovery';
 }
@@ -386,4 +391,57 @@ function hm_ip_hash(): string
 {
     $ip = $_SERVER['REMOTE_ADDR'] ?? '';
     return hash('sha256', hm_config()['ip_salt'] . '|' . $ip);
+}
+
+/* ————————————————— email copies ————————————————— */
+
+/** Emails a plain-text copy of the enquiry after a submitted stage. Skips send nothing. */
+function hm_notify(string $key, string $stage): bool
+{
+    $to = hm_config()['notify_email'] ?? '';
+    if ($to === '') {
+        return false;
+    }
+    $st = hm_db()->prepare('SELECT * FROM enquiries WHERE enquiry_key = ?');
+    $st->execute([$key]);
+    $row = $st->fetch();
+    if (!$row) {
+        return false;
+    }
+    $d = json_decode($row['data'], true);
+    if ($stage !== 'contact' && (($d[$stage]['status'] ?? '') === 'skipped')) {
+        return false;
+    }
+    $p = hm_payload($key, $row, $d);
+    $label = ['contact' => 'New strategy call request', 'brief' => 'Priorities added', 'listen' => 'Optional answers added'][$stage];
+    $subject = ($p['is_test'] ? '[TEST] ' : '') . $label . ': ' . $p['name'] . ' (' . $p['business'] . ')';
+    $lines = [
+        $label . ' from the website.',
+        '',
+        'Name:          ' . $p['name'],
+        'Email:         ' . $p['email'],
+        'Business:      ' . $p['business'],
+        'Phone:         ' . ($p['phone'] ?: '-'),
+        'AI callback:   ' . ($p['ai_callback'] ? 'Yes' : 'No'),
+        '',
+        'Services:      ' . ($p['services'] ?: '-'),
+        'Budget:        ' . ($p['budget'] ?: '-'),
+        'Start:         ' . ($p['start_timing'] ?: '-'),
+        '',
+        'Marketing now: ' . ($p['current_marketing'] ?: '-'),
+        'Why change:    ' . ($p['change_reason'] ?: '-'),
+        'Need most:     ' . ($p['top_priority'] ?: '-'),
+        '',
+        'Triage:        ' . $p['triage'],
+        'Step 2:        ' . $p['brief_status'] . '   Step 3: ' . $p['listen_status'],
+        'Button:        ' . $p['cta_source'] . '   Page: ' . $p['page'],
+        'Enquiry key:   ' . $key,
+        'Received:      ' . $p['created_at'] . ' (UTC)',
+    ];
+    $headers = [
+        'From: Hyperscale Media website <website@hyperscalemedia.com.au>',
+        'Reply-To: ' . $p['email'],
+        'Content-Type: text/plain; charset=UTF-8',
+    ];
+    return @mail($to, '=?UTF-8?B?' . base64_encode($subject) . '?=', implode("\n", $lines), implode("\r\n", $headers));
 }
