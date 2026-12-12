@@ -83,7 +83,7 @@ Flow "Hyperscale Media - Main Site - Contact Form" (Data Interactive Zoho One, A
 2. **Custom function** `hm_website_enquiry_to_crm(payload)` — source in `server/zoho-flow/hm_website_enquiry_to_crm.dg`,
    connection `admin_zoho_crm_all`. For a new enquiry key it finds/creates the Account, creates the Deal in
    pipeline **Hyperscale Media** at stage **Discovery** (Standard layout, Type New Business, closing +30 days),
-   sets Deal Lead Source to **Website** (API value `OnlineStore`), finds/creates the Contact (Lead Source Website), links it and adds a follow-up Task (High priority, due today,
+   sets Deal Lead Source to **Website**, finds/creates the Contact (Lead Source Website), links it and adds a follow-up Task (High priority, due today,
    for `priority` triage). Later steps for the same key update the HM_ fields on the same Deal; a step that turns
    the lead `priority` adds a High task. `HM_Enquiry_Key` is a unique field, so a near-simultaneous second step
    gets DUPLICATE_DATA and falls through to an update (any account created in that run is deleted).
