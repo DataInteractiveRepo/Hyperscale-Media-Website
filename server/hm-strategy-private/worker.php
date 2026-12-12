@@ -55,6 +55,14 @@ if ($cfg['alert_email']) {
         }
     }
 }
+// Plain-text status (no personal data) for checking from the File Manager.
+$sum = $db->query('SELECT COUNT(*) total, COALESCE(SUM(delivered_version >= version),0) delivered, COALESCE(SUM(delivered_version < version),0) pending FROM enquiries')->fetch();
+$lines = ['checked_at ' . gmdate('c'), "total {$sum['total']}  delivered {$sum['delivered']}  pending {$sum['pending']}", '', 'latest 10 (key, updated, version/delivered, attempts, last error):'];
+foreach ($db->query('SELECT enquiry_key, updated_at, version, delivered_version, attempts, last_error FROM enquiries ORDER BY updated_at DESC LIMIT 10') as $r) {
+    $lines[] = "{$r['enquiry_key']}  {$r['updated_at']}  v{$r['version']}/{$r['delivered_version']}  attempts {$r['attempts']}  " . ($r['last_error'] ?? '');
+}
+@file_put_contents(__DIR__ . '/data/status.txt', implode("\n", $lines) . "\n");
+
 if ($ok || $fail) {
     echo gmdate('c'), " delivered=$ok failed=$fail", PHP_EOL;
 }
