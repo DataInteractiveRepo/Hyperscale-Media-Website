@@ -9,8 +9,6 @@ map hm_website_enquiry_to_crm(string payload)
 	// backslash and newline chars built without escape literals (Deluge string escapes are unreliable)
 	bs = "%5C".urlDecode();
 	nl = "%0A".urlDecode();
-	hdr = Map();
-	hdr.put("Content-Type","application/json");
 	p = payload.toMap();
 	key = ifnull(p.get("enquiry_key"),"").toString().trim();
 	if(key == "")
@@ -142,26 +140,14 @@ map hm_website_enquiry_to_crm(string payload)
 				acc.put("Phone",phone);
 			}
 			acc.put("Description","Created from a hyperscalemedia.com.au website enquiry.");
-			al = List();
-			al.add(acc);
-			ab = Map();
-			ab.put("data",al);
-			ab.put("trigger",trig);
-			ac = invokeurl
-			[
-				url :api + "/Accounts"
-				type :POST
-				parameters:ab.toString().replaceAll(nl,bs + "n",true)
-				headers:hdr
-				connection:"admin_zoho_crm_all"
-			];
-			if(ac.get("data") == null)
+			ac = zoho.crm.createRecord("Accounts",acc,{"trigger":trig},"admin_zoho_crm_all");
+			if(ac.get("id") == null)
 			{
 				out.put("status","error");
 				out.put("message","Account create failed: " + ac.toString());
 				return out;
 			}
-			accId = ac.get("data").get(0).get("details").get("id").toString();
+			accId = ac.get("id").toString();
 		}
 		// ---- contact: find by email, else create
 		if(email != "")
@@ -196,26 +182,14 @@ map hm_website_enquiry_to_crm(string payload)
 			con.put("Lead_Source","Website");
 			con.put("Account_Name",{"id":accId});
 			con.put("Description","Created from a hyperscalemedia.com.au website enquiry.");
-			cl = List();
-			cl.add(con);
-			cb = Map();
-			cb.put("data",cl);
-			cb.put("trigger",trig);
-			cc = invokeurl
-			[
-				url :api + "/Contacts"
-				type :POST
-				parameters:cb.toString().replaceAll(nl,bs + "n",true)
-				headers:hdr
-				connection:"admin_zoho_crm_all"
-			];
-			if(cc.get("data") == null)
+			cc = zoho.crm.createRecord("Contacts",con,{"trigger":trig},"admin_zoho_crm_all");
+			if(cc.get("id") == null)
 			{
 				out.put("status","error");
 				out.put("message","Contact create failed: " + cc.toString());
 				return out;
 			}
-			contId = cc.get("data").get(0).get("details").get("id").toString();
+			contId = cc.get("id").toString();
 		}
 		// ---- create deal
 		deal = Map();
@@ -229,31 +203,11 @@ map hm_website_enquiry_to_crm(string payload)
 		deal.put("Layout",{"id":layoutId});
 		deal.put("Account_Name",{"id":accId});
 		deal.put("Contact_Name",{"id":contId});
-		dl = List();
-		dl.add(deal);
-		db = Map();
-		db.put("data",dl);
-		db.put("trigger",trig);
-		dc = invokeurl
-		[
-			url :api + "/Deals"
-			type :POST
-			parameters:db.toString().replaceAll(nl,bs + "n",true)
-			headers:hdr
-			connection:"admin_zoho_crm_all"
-		];
-		if(dc.get("data") == null)
+		dc = zoho.crm.createRecord("Deals",deal,{"trigger":trig},"admin_zoho_crm_all");
+		code = ifnull(dc.get("code"),"").toString();
+		if(dc.get("id") != null)
 		{
-			out.put("status","error");
-			out.put("message","Deal create failed: " + dc.toString());
-			out.put("debug_body",db.toString().replaceAll(nl,bs + "n",true));
-			return out;
-		}
-		r0 = dc.get("data").get(0);
-		code = ifnull(r0.get("code"),"").toString();
-		if(code == "SUCCESS")
-		{
-			dealId = r0.get("details").get("id").toString();
+			dealId = dc.get("id").toString();
 			action = "created";
 			// follow-up task on the new deal
 			task = Map();
@@ -273,24 +227,12 @@ map hm_website_enquiry_to_crm(string payload)
 			task.put("$se_module","Deals");
 			task.put("Who_Id",{"id":contId});
 			task.put("Description",desc);
-			tl = List();
-			tl.add(task);
-			tb = Map();
-			tb.put("data",tl);
-			tb.put("trigger",trig);
-			tc = invokeurl
-			[
-				url :api + "/Tasks"
-				type :POST
-				parameters:tb.toString().replaceAll(nl,bs + "n",true)
-				headers:hdr
-				connection:"admin_zoho_crm_all"
-			];
+			tc = zoho.crm.createRecord("Tasks",task,{"trigger":trig},"admin_zoho_crm_all");
 		}
 		else if(code == "DUPLICATE_DATA")
 		{
 			// created moments ago by an earlier event: fall through to update
-			det = r0.get("details");
+			det = dc.get("details");
 			if(det.get("duplicate_record") != null)
 			{
 				dealId = det.get("duplicate_record").get("id").toString();
@@ -313,21 +255,8 @@ map hm_website_enquiry_to_crm(string payload)
 		upd = Map();
 		upd.putAll(hm);
 		upd.put("Description",desc);
-		upd.put("id",dealId);
-		ul = List();
-		ul.add(upd);
-		ub = Map();
-		ub.put("data",ul);
-		ub.put("trigger",trig);
-		uc = invokeurl
-		[
-			url :api + "/Deals"
-			type :PUT
-			parameters:ub.toString().replaceAll(nl,bs + "n",true)
-			headers:hdr
-			connection:"admin_zoho_crm_all"
-		];
-		if(uc.get("data") == null || ifnull(uc.get("data").get(0).get("code"),"").toString() != "SUCCESS")
+		uc = zoho.crm.updateRecord("Deals",dealId,upd,{"trigger":trig},"admin_zoho_crm_all");
+		if(uc.get("id") == null)
 		{
 			out.put("status","error");
 			out.put("message","Deal update failed: " + uc.toString());
@@ -342,19 +271,7 @@ map hm_website_enquiry_to_crm(string payload)
 			task.put("What_Id",{"id":dealId});
 			task.put("$se_module","Deals");
 			task.put("Description",desc);
-			tl = List();
-			tl.add(task);
-			tb = Map();
-			tb.put("data",tl);
-			tb.put("trigger",trig);
-			tc = invokeurl
-			[
-				url :api + "/Tasks"
-				type :POST
-				parameters:tb.toString().replaceAll(nl,bs + "n",true)
-				headers:hdr
-				connection:"admin_zoho_crm_all"
-			];
+			tc = zoho.crm.createRecord("Tasks",task,{"trigger":trig},"admin_zoho_crm_all");
 		}
 	}
 	out.put("status","ok");
