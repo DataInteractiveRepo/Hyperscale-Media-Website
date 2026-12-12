@@ -1,0 +1,12 @@
+Options -Indexes
+RewriteEngine On
+RewriteRule ^(contact|brief|listen)/?$ api.php?stage=$1 [L,QSA]
+
+# Only the widget and the API entry point are public.
+<FilesMatch "^(?!(widget\.js|api\.php)$).+$">
+  Require all denied
+</FilesMatch>
+
+<Files "widget.js">
+  Header set Cache-Control "public, max-age=300"
+</Files>

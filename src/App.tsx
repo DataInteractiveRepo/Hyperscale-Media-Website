@@ -17,13 +17,17 @@ const CTA = ({
   children,
   href = "#contact",
   ghost = false,
+  strategy,
 }: {
   children: React.ReactNode;
   href?: string;
   ghost?: boolean;
+  /** Opens the strategy-call pop-up (widget.js). href stays as the no-JS fallback. */
+  strategy?: string;
 }) => (
   <a
     href={href}
+    data-hm-strategy={strategy}
     className={
       ghost
         ? "link-underline hud inline-flex items-center gap-2 py-3 text-[var(--text)]"
@@ -77,9 +81,10 @@ function Nav() {
         </nav>
         <a
           href="#contact"
+          data-hm-strategy="header"
           className="btn-glow hud rounded-full bg-[var(--amber)] px-5 py-2.5 text-[#fff7f2]"
         >
-          Book a strategy call
+          Request a strategy call
         </a>
       </div>
     </header>
@@ -187,7 +192,7 @@ function Hero() {
             brief us. We ship the creative.
           </p>
           <div className="mt-10 flex flex-wrap items-center gap-7">
-            <CTA>Book a strategy call</CTA>
+            <CTA strategy="hero">Request a strategy call</CTA>
             <CTA href="#work" ghost>
               See the work
             </CTA>
@@ -502,7 +507,7 @@ function Contact() {
           you work with us or not.
         </p>
         <div className="mt-10 flex flex-wrap items-center justify-center gap-7">
-          <CTA href="mailto:hello@hyperscalemedia.com?subject=Strategy%20call">Book a strategy call</CTA>
+          <CTA href="mailto:hello@hyperscalemedia.com?subject=Strategy%20call" strategy="contact">Request a strategy call</CTA>
           <CTA href="#work" ghost>
             Rewatch the work
           </CTA>
