@@ -117,6 +117,7 @@ map hm_website_enquiry_to_crm(string payload)
 	dealName = tp + business + " - Website enquiry";
 	if(dealId == "")
 	{
+		accCreated = false;
 		// ---- account: find by name, else create
 		// names with ( ) , would need criteria escaping: skip the lookup and create a new account instead
 		arText = "";
@@ -151,48 +152,7 @@ map hm_website_enquiry_to_crm(string payload)
 				return out;
 			}
 			accId = ac.get("id").toString();
-		}
-		// ---- contact: find by email, else create
-		if(email != "")
-		{
-			cr = invokeurl
-			[
-				url :api + "/Contacts/search?email=" + encodeUrl(email)
-				type :GET
-				connection:"admin_zoho_crm_all"
-			];
-			if(cr.toString().contains("\"data\""))
-			{
-				contId = cr.get("data").get(0).get("id").toString();
-			}
-		}
-		if(contId == "")
-		{
-			con = Map();
-			if(fname != "")
-			{
-				con.put("First_Name",fname);
-			}
-			con.put("Last_Name",tp + lname);
-			if(email != "")
-			{
-				con.put("Email",email);
-			}
-			if(phone != "")
-			{
-				con.put("Phone",phone);
-			}
-			con.put("Lead_Source","Website");
-			con.put("Account_Name",{"id":accId});
-			con.put("Description","Created from a hyperscalemedia.com.au website enquiry.");
-			cc = zoho.crm.createRecord("Contacts",con,{"trigger":trig},"admin_zoho_crm_all");
-			if(cc.get("id") == null)
-			{
-				out.put("status","error");
-				out.put("message","Contact create failed: " + cc.toString());
-				return out;
-			}
-			contId = cc.get("id").toString();
+			accCreated = true;
 		}
 		// ---- create deal
 		deal = Map();
@@ -205,13 +165,57 @@ map hm_website_enquiry_to_crm(string payload)
 		deal.put("Description",desc);
 		deal.put("Layout",{"id":layoutId});
 		deal.put("Account_Name",{"id":accId});
-		deal.put("Contact_Name",{"id":contId});
 		dc = zoho.crm.createRecord("Deals",deal,{"trigger":trig},"admin_zoho_crm_all");
 		code = ifnull(dc.get("code"),"").toString();
 		if(dc.get("id") != null)
 		{
 			dealId = dc.get("id").toString();
 			action = "created";
+			// ---- contact: find by email, else create
+			if(email != "")
+			{
+				cr = invokeurl
+				[
+					url :api + "/Contacts/search?email=" + encodeUrl(email)
+					type :GET
+					connection:"admin_zoho_crm_all"
+				];
+				if(cr.toString().contains("\"data\""))
+				{
+					contId = cr.get("data").get(0).get("id").toString();
+				}
+			}
+			if(contId == "")
+			{
+				con = Map();
+				if(fname != "")
+				{
+					con.put("First_Name",fname);
+				}
+				con.put("Last_Name",tp + lname);
+				if(email != "")
+				{
+					con.put("Email",email);
+				}
+				if(phone != "")
+				{
+					con.put("Phone",phone);
+				}
+				con.put("Lead_Source","Website");
+				con.put("Account_Name",{"id":accId});
+				con.put("Description","Created from a hyperscalemedia.com.au website enquiry.");
+				cc = zoho.crm.createRecord("Contacts",con,{"trigger":trig},"admin_zoho_crm_all");
+				if(cc.get("id") == null)
+				{
+					out.put("status","error");
+					out.put("message","Contact create failed: " + cc.toString());
+					return out;
+				}
+				contId = cc.get("id").toString();
+			}
+			link = Map();
+			link.put("Contact_Name",{"id":contId});
+			lk = zoho.crm.updateRecord("Deals",dealId,link,{"trigger":trig},"admin_zoho_crm_all");
 			// follow-up task on the new deal
 			task = Map();
 			if(triage == "priority")
@@ -244,7 +248,27 @@ map hm_website_enquiry_to_crm(string payload)
 			{
 				dealId = ifnull(det.get("id"),"").toString();
 			}
+			// remove the account this run created, if any (the existing deal already has one)
+			if(accCreated)
+			{
+				da = invokeurl
+				[
+					url :api + "/Accounts?ids=" + accId
+					type :DELETE
+					connection:"admin_zoho_crm_all"
+				];
+			}
+			gr = invokeurl
+			[
+				url :api + "/Deals/" + dealId + "?fields=HM_Triage"
+				type :GET
+				connection:"admin_zoho_crm_all"
+			];
 			prevTriage = "unknown";
+			if(gr.toString().contains("\"data\""))
+			{
+				prevTriage = ifnull(gr.get("data").get(0).get("HM_Triage"),"").toString();
+			}
 		}
 		else
 		{
