@@ -148,7 +148,7 @@ map hm_website_enquiry_to_crm(string payload)
 			[
 				url :api + "/Accounts"
 				type :POST
-				parameters:ab.toString()
+				parameters:ab.toString().replaceAll("\r","",true).replaceAll("\n","\\n",true).replaceAll("\t"," ",true)
 				headers:hdr
 				connection:"admin_zoho_crm_all"
 			];
@@ -202,7 +202,7 @@ map hm_website_enquiry_to_crm(string payload)
 			[
 				url :api + "/Contacts"
 				type :POST
-				parameters:cb.toString()
+				parameters:cb.toString().replaceAll("\r","",true).replaceAll("\n","\\n",true).replaceAll("\t"," ",true)
 				headers:hdr
 				connection:"admin_zoho_crm_all"
 			];
@@ -235,7 +235,7 @@ map hm_website_enquiry_to_crm(string payload)
 		[
 			url :api + "/Deals"
 			type :POST
-			parameters:db.toString()
+			parameters:db.toString().replaceAll("\r","",true).replaceAll("\n","\\n",true).replaceAll("\t"," ",true)
 			headers:hdr
 			connection:"admin_zoho_crm_all"
 		];
@@ -278,7 +278,7 @@ map hm_website_enquiry_to_crm(string payload)
 			[
 				url :api + "/Tasks"
 				type :POST
-				parameters:tb.toString()
+				parameters:tb.toString().replaceAll("\r","",true).replaceAll("\n","\\n",true).replaceAll("\t"," ",true)
 				headers:hdr
 				connection:"admin_zoho_crm_all"
 			];
@@ -319,7 +319,7 @@ map hm_website_enquiry_to_crm(string payload)
 		[
 			url :api + "/Deals"
 			type :PUT
-			parameters:ub.toString()
+			parameters:ub.toString().replaceAll("\r","",true).replaceAll("\n","\\n",true).replaceAll("\t"," ",true)
 			headers:hdr
 			connection:"admin_zoho_crm_all"
 		];
@@ -347,7 +347,7 @@ map hm_website_enquiry_to_crm(string payload)
 			[
 				url :api + "/Tasks"
 				type :POST
-				parameters:tb.toString()
+				parameters:tb.toString().replaceAll("\r","",true).replaceAll("\n","\\n",true).replaceAll("\t"," ",true)
 				headers:hdr
 				connection:"admin_zoho_crm_all"
 			];
