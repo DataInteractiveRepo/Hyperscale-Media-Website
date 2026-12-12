@@ -1,0 +1,363 @@
+map hm_website_enquiry_to_crm(string payload)
+{
+	// Zoho Flow custom function: website strategy-call enquiry -> Zoho CRM
+	// Creates/updates Account, Contact and a Deal in the "Hyperscale Media" pipeline,
+	// keyed on HM_Enquiry_Key (unique) so repeat events update the same deal.
+	out = Map();
+	conn = "admin_zoho_crm_all";
+	api = "https://www.zohoapis.com.au/crm/v6";
+	layoutId = "18484000000000631";
+	hdr = Map();
+	hdr.put("Content-Type","application/json");
+	p = payload.toMap();
+	key = ifnull(p.get("enquiry_key"),"").toString().trim();
+	if(key == "")
+	{
+		out.put("status","error");
+		out.put("message","Missing enquiry_key");
+		return out;
+	}
+	isTest = ifnull(p.get("is_test"),"false").toString().toLowerCase() == "true";
+	aiCb = ifnull(p.get("ai_callback"),"false").toString().toLowerCase() == "true";
+	fname = ifnull(p.get("first_name"),"").toString().trim();
+	lname = ifnull(p.get("last_name"),"").toString().trim();
+	fullName = ifnull(p.get("name"),"").toString().trim();
+	email = ifnull(p.get("email"),"").toString().trim().toLowerCase();
+	phone = ifnull(p.get("phone"),"").toString().trim();
+	business = ifnull(p.get("business"),"").toString().trim();
+	triage = ifnull(p.get("triage"),"").toString().trim();
+	eventName = ifnull(p.get("event"),"").toString().trim();
+	if(fullName == "")
+	{
+		fullName = (fname + " " + lname).trim();
+	}
+	if(lname == "")
+	{
+		if(fullName != "")
+		{
+			lname = fullName;
+		}
+		else
+		{
+			lname = "Website enquiry";
+		}
+	}
+	if(business == "")
+	{
+		business = fullName;
+	}
+	if(business == "")
+	{
+		business = email;
+	}
+	tp = "";
+	if(isTest && !business.startsWith("TEST "))
+	{
+		tp = "TEST ";
+	}
+	accountName = tp + business;
+	trig = List();
+	if(!isTest)
+	{
+		trig.add("workflow");
+	}
+	// ---- HM_ fields shared by create and update
+	hm = Map();
+	hm.put("HM_Enquiry_Key",key);
+	hm.put("HM_Test_Record",isTest);
+	hm.put("HM_AI_Callback",aiCb);
+	fieldMap = {"triage":"HM_Triage","services":"HM_Services","budget":"HM_Budget","start_timing":"HM_Start_Timing","current_marketing":"HM_Current_Marketing","change_reason":"HM_Change_Reason","top_priority":"HM_Top_Priority","brief_status":"HM_Brief_Status","listen_status":"HM_Listen_Status","cta_source":"HM_CTA_Source"};
+	for each  k in fieldMap.keys()
+	{
+		v = ifnull(p.get(k),"").toString().trim();
+		if(v != "")
+		{
+			if(k == "services" && v.length() > 255)
+			{
+				v = v.subString(0,255);
+			}
+			if(k == "cta_source" && v.length() > 40)
+			{
+				v = v.subString(0,40);
+			}
+			hm.put(fieldMap.get(k),v);
+		}
+	}
+	created = ifnull(p.get("created_at"),"").toString().trim();
+	if(created != "")
+	{
+		hm.put("HM_Enquiry_Received",created.replaceAll("Z","+00:00",true));
+	}
+	yn = "No";
+	if(aiCb)
+	{
+		yn = "Yes";
+	}
+	desc = "Website strategy-call enquiry (last step: " + eventName + ")";
+	desc = desc + "\nName: " + fullName + "\nEmail: " + email + "\nPhone: " + phone + "\nBusiness: " + ifnull(p.get("business"),"");
+	desc = desc + "\nServices: " + ifnull(p.get("services"),"") + "\nBudget: " + ifnull(p.get("budget"),"") + "\nStart: " + ifnull(p.get("start_timing"),"");
+	desc = desc + "\nCurrent marketing: " + ifnull(p.get("current_marketing"),"") + "\nWhy now: " + ifnull(p.get("change_reason"),"") + "\nTop priority: " + ifnull(p.get("top_priority"),"");
+	desc = desc + "\nAI callback: " + yn + "\nTriage: " + triage + "\nCTA: " + ifnull(p.get("cta_source"),"") + "\nPage: " + ifnull(p.get("page"),"") + "\nEnquiry key: " + key;
+	// ---- find existing deal by enquiry key
+	dealId = "";
+	prevTriage = "";
+	sr = invokeurl
+	[
+		url :api + "/Deals/search?criteria=" + encodeUrl("(HM_Enquiry_Key:equals:" + key + ")")
+		type :GET
+		connection:conn
+	];
+	if(sr.toString().contains("\"data\""))
+	{
+		rec = sr.get("data").get(0);
+		dealId = rec.get("id").toString();
+		prevTriage = ifnull(rec.get("HM_Triage"),"").toString();
+	}
+	action = "updated";
+	accId = "";
+	contId = "";
+	dealName = tp + business + " - Website enquiry";
+	if(dealId == "")
+	{
+		// ---- account: find by name, else create
+		safeName = accountName.replaceAll("\\","\\\\",true).replaceAll("(","\\(",true).replaceAll(")","\\)",true).replaceAll(",","\\,",true);
+		ar = invokeurl
+		[
+			url :api + "/Accounts/search?criteria=" + encodeUrl("(Account_Name:equals:" + safeName + ")")
+			type :GET
+			connection:conn
+		];
+		if(ar.toString().contains("\"data\""))
+		{
+			accId = ar.get("data").get(0).get("id").toString();
+		}
+		else
+		{
+			acc = Map();
+			acc.put("Account_Name",accountName);
+			if(phone != "")
+			{
+				acc.put("Phone",phone);
+			}
+			acc.put("Description","Created from a hyperscalemedia.com.au website enquiry.");
+			al = List();
+			al.add(acc);
+			ab = Map();
+			ab.put("data",al);
+			ab.put("trigger",trig);
+			ac = invokeurl
+			[
+				url :api + "/Accounts"
+				type :POST
+				parameters:ab.toString()
+				headers:hdr
+				connection:conn
+			];
+			accId = ac.get("data").get(0).get("details").get("id").toString();
+		}
+		// ---- contact: find by email, else create
+		if(email != "")
+		{
+			cr = invokeurl
+			[
+				url :api + "/Contacts/search?email=" + encodeUrl(email)
+				type :GET
+				connection:conn
+			];
+			if(cr.toString().contains("\"data\""))
+			{
+				contId = cr.get("data").get(0).get("id").toString();
+			}
+		}
+		if(contId == "")
+		{
+			con = Map();
+			if(fname != "")
+			{
+				con.put("First_Name",fname);
+			}
+			con.put("Last_Name",tp + lname);
+			if(email != "")
+			{
+				con.put("Email",email);
+			}
+			if(phone != "")
+			{
+				con.put("Phone",phone);
+			}
+			con.put("Lead_Source","Website");
+			con.put("Account_Name",{"id":accId});
+			con.put("Description","Created from a hyperscalemedia.com.au website enquiry.");
+			cl = List();
+			cl.add(con);
+			cb = Map();
+			cb.put("data",cl);
+			cb.put("trigger",trig);
+			cc = invokeurl
+			[
+				url :api + "/Contacts"
+				type :POST
+				parameters:cb.toString()
+				headers:hdr
+				connection:conn
+			];
+			contId = cc.get("data").get(0).get("details").get("id").toString();
+		}
+		// ---- create deal
+		deal = Map();
+		deal.putAll(hm);
+		deal.put("Deal_Name",dealName);
+		deal.put("Pipeline","Hyperscale Media");
+		deal.put("Stage","Discovery");
+		deal.put("Type","New Business");
+		deal.put("Closing_Date",zoho.currentdate.addDay(30).toString("yyyy-MM-dd"));
+		deal.put("Description",desc);
+		deal.put("Layout",{"id":layoutId});
+		deal.put("Account_Name",{"id":accId});
+		deal.put("Contact_Name",{"id":contId});
+		dl = List();
+		dl.add(deal);
+		db = Map();
+		db.put("data",dl);
+		db.put("trigger",trig);
+		dc = invokeurl
+		[
+			url :api + "/Deals"
+			type :POST
+			parameters:db.toString()
+			headers:hdr
+			connection:conn
+		];
+		r0 = dc.get("data").get(0);
+		code = ifnull(r0.get("code"),"").toString();
+		if(code == "SUCCESS")
+		{
+			dealId = r0.get("details").get("id").toString();
+			action = "created";
+			// follow-up task on the new deal
+			task = Map();
+			if(triage == "priority")
+			{
+				task.put("Subject",tp + "PRIORITY website lead - call " + fullName + " within 1 business day");
+				task.put("Priority","High");
+				task.put("Due_Date",zoho.currentdate.toString("yyyy-MM-dd"));
+			}
+			else
+			{
+				task.put("Subject",tp + "Follow up website enquiry - " + fullName);
+				task.put("Priority","Normal");
+				task.put("Due_Date",zoho.currentdate.addDay(1).toString("yyyy-MM-dd"));
+			}
+			task.put("What_Id",{"id":dealId});
+			task.put("$se_module","Deals");
+			task.put("Who_Id",{"id":contId});
+			task.put("Description",desc);
+			tl = List();
+			tl.add(task);
+			tb = Map();
+			tb.put("data",tl);
+			tb.put("trigger",trig);
+			tc = invokeurl
+			[
+				url :api + "/Tasks"
+				type :POST
+				parameters:tb.toString()
+				headers:hdr
+				connection:conn
+			];
+		}
+		else if(code == "DUPLICATE_DATA")
+		{
+			// created moments ago by an earlier event: fall through to update
+			det = r0.get("details");
+			if(det.get("duplicate_record") != null)
+			{
+				dealId = det.get("duplicate_record").get("id").toString();
+			}
+			else
+			{
+				dealId = ifnull(det.get("id"),"").toString();
+			}
+			prevTriage = "unknown";
+		}
+		else
+		{
+			out.put("status","error");
+			out.put("message","Deal create failed: " + dc.toString());
+			return out;
+		}
+	}
+	if(action == "updated" && dealId != "")
+	{
+		upd = Map();
+		upd.putAll(hm);
+		upd.put("Description",desc);
+		upd.put("id",dealId);
+		ul = List();
+		ul.add(upd);
+		ub = Map();
+		ub.put("data",ul);
+		ub.put("trigger",trig);
+		uc = invokeurl
+		[
+			url :api + "/Deals"
+			type :PUT
+			parameters:ub.toString()
+			headers:hdr
+			connection:conn
+		];
+		if(ifnull(uc.get("data").get(0).get("code"),"").toString() != "SUCCESS")
+		{
+			out.put("status","error");
+			out.put("message","Deal update failed: " + uc.toString());
+			return out;
+		}
+		if(triage == "priority" && prevTriage != "priority")
+		{
+			task = Map();
+			task.put("Subject",tp + "PRIORITY website lead - call " + fullName + " within 1 business day");
+			task.put("Priority","High");
+			task.put("Due_Date",zoho.currentdate.toString("yyyy-MM-dd"));
+			task.put("What_Id",{"id":dealId});
+			task.put("$se_module","Deals");
+			task.put("Description",desc);
+			tl = List();
+			tl.add(task);
+			tb = Map();
+			tb.put("data",tl);
+			tb.put("trigger",trig);
+			tc = invokeurl
+			[
+				url :api + "/Tasks"
+				type :POST
+				parameters:tb.toString()
+				headers:hdr
+				connection:conn
+			];
+		}
+	}
+	out.put("status","ok");
+	out.put("action",action);
+	out.put("deal_id",dealId);
+	out.put("deal_name",dealName);
+	out.put("deal_url","https://crm.zoho.com.au/crm/org7000394251/tab/Potentials/" + dealId);
+	out.put("triage",triage);
+	out.put("event",eventName);
+	out.put("is_test",isTest);
+	out.put("name",fullName);
+	out.put("email",email);
+	out.put("phone",phone);
+	out.put("business",ifnull(p.get("business"),""));
+	out.put("summary",desc);
+	subj = "Website enquiry";
+	if(triage == "priority")
+	{
+		subj = "PRIORITY website enquiry";
+	}
+	if(isTest)
+	{
+		subj = "[TEST] " + subj;
+	}
+	out.put("email_subject",subj + ": " + fullName + " (" + ifnull(p.get("business"),"") + ") - " + eventName + " step");
+	return out;
+}
