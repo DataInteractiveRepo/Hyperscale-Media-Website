@@ -6,9 +6,7 @@ map hm_website_enquiry_to_crm(string payload)
 	out = Map();
 	api = "https://www.zohoapis.com.au/crm/v6";
 	layoutId = "18484000000000631";
-	// backslash and newline chars built without escape literals (Deluge string escapes are unreliable)
-	bs = "%5C".urlDecode();
-	nl = "%0A".urlDecode();
+	nl = "\n";
 	p = payload.toMap();
 	key = ifnull(p.get("enquiry_key"),"").toString().trim();
 	if(key == "")
@@ -120,14 +118,19 @@ map hm_website_enquiry_to_crm(string payload)
 	if(dealId == "")
 	{
 		// ---- account: find by name, else create
-		safeName = accountName.replaceAll(bs,bs + bs,true).replaceAll("(",bs + "(",true).replaceAll(")",bs + ")",true).replaceAll(",",bs + ",",true);
-		ar = invokeurl
-		[
-			url :api + "/Accounts/search?criteria=" + encodeUrl("(Account_Name:equals:" + safeName + ")")
-			type :GET
-			connection:"admin_zoho_crm_all"
-		];
-		if(ar.toString().contains("\"data\""))
+		// names with ( ) , would need criteria escaping: skip the lookup and create a new account instead
+		arText = "";
+		if(!accountName.contains("(") && !accountName.contains(")") && !accountName.contains(","))
+		{
+			ar = invokeurl
+			[
+				url :api + "/Accounts/search?criteria=" + encodeUrl("(Account_Name:equals:" + accountName + ")")
+				type :GET
+				connection:"admin_zoho_crm_all"
+			];
+			arText = ar.toString();
+		}
+		if(arText.contains("\"data\""))
 		{
 			accId = ar.get("data").get(0).get("id").toString();
 		}
