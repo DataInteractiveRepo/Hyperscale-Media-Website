@@ -243,6 +243,7 @@ map hm_website_enquiry_to_crm(string payload)
 		{
 			out.put("status","error");
 			out.put("message","Deal create failed: " + dc.toString());
+			out.put("debug_body",db.toString().replaceAll("\r","",true).replaceAll("\n","\\n",true).replaceAll("\t"," ",true));
 			return out;
 		}
 		r0 = dc.get("data").get(0);
