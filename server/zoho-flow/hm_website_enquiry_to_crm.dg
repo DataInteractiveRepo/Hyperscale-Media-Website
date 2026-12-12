@@ -13,6 +13,8 @@ map hm_website_enquiry_to_crm(string payload)
 	{
 		out.put("status","error");
 		out.put("message","Missing enquiry_key");
+		out.put("email_subject","[CRM ERROR] Website enquiry with no enquiry key");
+		out.put("summary_html",payload);
 		return out;
 	}
 	isTest = ifnull(p.get("is_test"),"false").toString().toLowerCase() == "true";
@@ -96,6 +98,29 @@ map hm_website_enquiry_to_crm(string payload)
 	desc = desc + nl + "Services: " + ifnull(p.get("services"),"") + nl + "Budget: " + ifnull(p.get("budget"),"") + nl + "Start: " + ifnull(p.get("start_timing"),"");
 	desc = desc + nl + "Current marketing: " + ifnull(p.get("current_marketing"),"") + nl + "Why now: " + ifnull(p.get("change_reason"),"") + nl + "Top priority: " + ifnull(p.get("top_priority"),"");
 	desc = desc + nl + "AI callback: " + yn + nl + "Triage: " + triage + nl + "CTA: " + ifnull(p.get("cta_source"),"") + nl + "Page: " + ifnull(p.get("page"),"") + nl + "Enquiry key: " + key;
+	// ---- outputs used by the notification email (set early so error paths still carry them)
+	out.put("triage",triage);
+	out.put("event",eventName);
+	out.put("is_test",isTest);
+	out.put("name",fullName);
+	out.put("email",email);
+	out.put("phone",phone);
+	out.put("business",ifnull(p.get("business"),""));
+	out.put("summary",desc);
+	out.put("summary_html",desc.replaceAll(nl,"<br>",true));
+	subj = "Website enquiry";
+	if(triage == "priority")
+	{
+		subj = "PRIORITY website enquiry";
+	}
+	if(isTest)
+	{
+		subj = "[TEST] " + subj;
+	}
+	out.put("email_subject",subj + ": " + fullName + " (" + ifnull(p.get("business"),"") + ") - " + eventName + " step");
+	out.put("action","");
+	out.put("deal_id","");
+	out.put("deal_url","(CRM step failed - see message above)");
 	// ---- find existing deal by enquiry key
 	dealId = "";
 	prevTriage = "";
@@ -148,6 +173,7 @@ map hm_website_enquiry_to_crm(string payload)
 			if(ac.get("id") == null)
 			{
 				out.put("status","error");
+			out.put("email_subject","[CRM ERROR] " + out.get("email_subject"));
 				out.put("message","Account create failed: " + ac.toString());
 				return out;
 			}
@@ -208,6 +234,7 @@ map hm_website_enquiry_to_crm(string payload)
 				if(cc.get("id") == null)
 				{
 					out.put("status","error");
+			out.put("email_subject","[CRM ERROR] " + out.get("email_subject"));
 					out.put("message","Contact create failed: " + cc.toString());
 					return out;
 				}
@@ -273,6 +300,7 @@ map hm_website_enquiry_to_crm(string payload)
 		else
 		{
 			out.put("status","error");
+			out.put("email_subject","[CRM ERROR] " + out.get("email_subject"));
 			out.put("message","Deal create failed: " + dc.toString());
 			return out;
 		}
@@ -286,6 +314,7 @@ map hm_website_enquiry_to_crm(string payload)
 		if(uc.get("id") == null)
 		{
 			out.put("status","error");
+			out.put("email_subject","[CRM ERROR] " + out.get("email_subject"));
 			out.put("message","Deal update failed: " + uc.toString());
 			return out;
 		}
@@ -302,27 +331,10 @@ map hm_website_enquiry_to_crm(string payload)
 		}
 	}
 	out.put("status","ok");
+	out.put("message","");
 	out.put("action",action);
 	out.put("deal_id",dealId);
 	out.put("deal_name",dealName);
 	out.put("deal_url","https://crm.zoho.com.au/crm/org7000394251/tab/Potentials/" + dealId);
-	out.put("triage",triage);
-	out.put("event",eventName);
-	out.put("is_test",isTest);
-	out.put("name",fullName);
-	out.put("email",email);
-	out.put("phone",phone);
-	out.put("business",ifnull(p.get("business"),""));
-	out.put("summary",desc);
-	subj = "Website enquiry";
-	if(triage == "priority")
-	{
-		subj = "PRIORITY website enquiry";
-	}
-	if(isTest)
-	{
-		subj = "[TEST] " + subj;
-	}
-	out.put("email_subject",subj + ": " + fullName + " (" + ifnull(p.get("business"),"") + ") - " + eventName + " step");
 	return out;
 }
