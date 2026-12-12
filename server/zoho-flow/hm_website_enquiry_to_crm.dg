@@ -187,6 +187,8 @@ map hm_website_enquiry_to_crm(string payload)
 		deal.put("Pipeline","Hyperscale Media");
 		deal.put("Stage","Discovery");
 		deal.put("Type","New Business");
+		// Lead Source picklist option shown as "Website" in CRM (its API value is OnlineStore)
+		deal.put("Lead_Source","OnlineStore");
 		deal.put("Closing_Date",zoho.currentdate.addDay(30).toString("yyyy-MM-dd"));
 		deal.put("Description",desc);
 		deal.put("Layout",{"id":layoutId});

@@ -83,13 +83,13 @@ Flow "Hyperscale Media - Main Site - Contact Form" (Data Interactive Zoho One, A
 2. **Custom function** `hm_website_enquiry_to_crm(payload)` — source in `server/zoho-flow/hm_website_enquiry_to_crm.dg`,
    connection `admin_zoho_crm_all`. For a new enquiry key it finds/creates the Account, creates the Deal in
    pipeline **Hyperscale Media** at stage **Discovery** (Standard layout, Type New Business, closing +30 days),
-   finds/creates the Contact (Lead Source Website), links it and adds a follow-up Task (High priority, due today,
+   sets Deal Lead Source to **Website** (API value `OnlineStore`), finds/creates the Contact (Lead Source Website), links it and adds a follow-up Task (High priority, due today,
    for `priority` triage). Later steps for the same key update the HM_ fields on the same Deal; a step that turns
    the lead `priority` adds a High task. `HM_Enquiry_Key` is a unique field, so a near-simultaneous second step
    gets DUPLICATE_DATA and falls through to an update (any account created in that run is deleted).
    Test enquiries (`is_test`) get a `TEST ` prefix and run without CRM workflow triggers.
-3. **Send Email** to connect@datainteractive.com.au (testing; switch to sales@hyperscalemedia.com.au at go-live)
+3. **Send Email** to customer.success@hyperscalemedia.com.au
    with the deal link and enquiry summary. Subject is prefixed `[TEST]`, `PRIORITY` or `[CRM ERROR]`.
 
 Server config while testing: `notify_email` is empty (Flow sends the notification), `alert_email` is
-connect@datainteractive.com.au. Change both as needed at go-live.
+customer.success@hyperscalemedia.com.au.
