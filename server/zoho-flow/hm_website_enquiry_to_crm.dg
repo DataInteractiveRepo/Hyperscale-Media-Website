@@ -6,6 +6,9 @@ map hm_website_enquiry_to_crm(string payload)
 	out = Map();
 	api = "https://www.zohoapis.com.au/crm/v6";
 	layoutId = "18484000000000631";
+	// backslash and newline chars built without escape literals (Deluge string escapes are unreliable)
+	bs = "%5C".urlDecode();
+	nl = "%0A".urlDecode();
 	hdr = Map();
 	hdr.put("Content-Type","application/json");
 	p = payload.toMap();
@@ -93,10 +96,10 @@ map hm_website_enquiry_to_crm(string payload)
 		yn = "Yes";
 	}
 	desc = "Website strategy-call enquiry (last step: " + eventName + ")";
-	desc = desc + "\nName: " + fullName + "\nEmail: " + email + "\nPhone: " + phone + "\nBusiness: " + ifnull(p.get("business"),"");
-	desc = desc + "\nServices: " + ifnull(p.get("services"),"") + "\nBudget: " + ifnull(p.get("budget"),"") + "\nStart: " + ifnull(p.get("start_timing"),"");
-	desc = desc + "\nCurrent marketing: " + ifnull(p.get("current_marketing"),"") + "\nWhy now: " + ifnull(p.get("change_reason"),"") + "\nTop priority: " + ifnull(p.get("top_priority"),"");
-	desc = desc + "\nAI callback: " + yn + "\nTriage: " + triage + "\nCTA: " + ifnull(p.get("cta_source"),"") + "\nPage: " + ifnull(p.get("page"),"") + "\nEnquiry key: " + key;
+	desc = desc + nl + "Name: " + fullName + nl + "Email: " + email + nl + "Phone: " + phone + nl + "Business: " + ifnull(p.get("business"),"");
+	desc = desc + nl + "Services: " + ifnull(p.get("services"),"") + nl + "Budget: " + ifnull(p.get("budget"),"") + nl + "Start: " + ifnull(p.get("start_timing"),"");
+	desc = desc + nl + "Current marketing: " + ifnull(p.get("current_marketing"),"") + nl + "Why now: " + ifnull(p.get("change_reason"),"") + nl + "Top priority: " + ifnull(p.get("top_priority"),"");
+	desc = desc + nl + "AI callback: " + yn + nl + "Triage: " + triage + nl + "CTA: " + ifnull(p.get("cta_source"),"") + nl + "Page: " + ifnull(p.get("page"),"") + nl + "Enquiry key: " + key;
 	// ---- find existing deal by enquiry key
 	dealId = "";
 	prevTriage = "";
@@ -119,7 +122,7 @@ map hm_website_enquiry_to_crm(string payload)
 	if(dealId == "")
 	{
 		// ---- account: find by name, else create
-		safeName = accountName.replaceAll("\\","\\\\",true).replaceAll("(","\\(",true).replaceAll(")","\\)",true).replaceAll(",","\\,",true);
+		safeName = accountName.replaceAll(bs,bs + bs,true).replaceAll("(",bs + "(",true).replaceAll(")",bs + ")",true).replaceAll(",",bs + ",",true);
 		ar = invokeurl
 		[
 			url :api + "/Accounts/search?criteria=" + encodeUrl("(Account_Name:equals:" + safeName + ")")
@@ -148,7 +151,7 @@ map hm_website_enquiry_to_crm(string payload)
 			[
 				url :api + "/Accounts"
 				type :POST
-				parameters:ab.toString().replaceAll("\r","",true).replaceAll("\n","\\n",true).replaceAll("\t"," ",true)
+				parameters:ab.toString().replaceAll(nl,bs + "n",true)
 				headers:hdr
 				connection:"admin_zoho_crm_all"
 			];
@@ -202,7 +205,7 @@ map hm_website_enquiry_to_crm(string payload)
 			[
 				url :api + "/Contacts"
 				type :POST
-				parameters:cb.toString().replaceAll("\r","",true).replaceAll("\n","\\n",true).replaceAll("\t"," ",true)
+				parameters:cb.toString().replaceAll(nl,bs + "n",true)
 				headers:hdr
 				connection:"admin_zoho_crm_all"
 			];
@@ -235,7 +238,7 @@ map hm_website_enquiry_to_crm(string payload)
 		[
 			url :api + "/Deals"
 			type :POST
-			parameters:db.toString().replaceAll("\r","",true).replaceAll("\n","\\n",true).replaceAll("\t"," ",true)
+			parameters:db.toString().replaceAll(nl,bs + "n",true)
 			headers:hdr
 			connection:"admin_zoho_crm_all"
 		];
@@ -243,7 +246,7 @@ map hm_website_enquiry_to_crm(string payload)
 		{
 			out.put("status","error");
 			out.put("message","Deal create failed: " + dc.toString());
-			out.put("debug_body",db.toString().replaceAll("\r","",true).replaceAll("\n","\\n",true).replaceAll("\t"," ",true));
+			out.put("debug_body",db.toString().replaceAll(nl,bs + "n",true));
 			return out;
 		}
 		r0 = dc.get("data").get(0);
@@ -279,7 +282,7 @@ map hm_website_enquiry_to_crm(string payload)
 			[
 				url :api + "/Tasks"
 				type :POST
-				parameters:tb.toString().replaceAll("\r","",true).replaceAll("\n","\\n",true).replaceAll("\t"," ",true)
+				parameters:tb.toString().replaceAll(nl,bs + "n",true)
 				headers:hdr
 				connection:"admin_zoho_crm_all"
 			];
@@ -320,7 +323,7 @@ map hm_website_enquiry_to_crm(string payload)
 		[
 			url :api + "/Deals"
 			type :PUT
-			parameters:ub.toString().replaceAll("\r","",true).replaceAll("\n","\\n",true).replaceAll("\t"," ",true)
+			parameters:ub.toString().replaceAll(nl,bs + "n",true)
 			headers:hdr
 			connection:"admin_zoho_crm_all"
 		];
@@ -348,7 +351,7 @@ map hm_website_enquiry_to_crm(string payload)
 			[
 				url :api + "/Tasks"
 				type :POST
-				parameters:tb.toString().replaceAll("\r","",true).replaceAll("\n","\\n",true).replaceAll("\t"," ",true)
+				parameters:tb.toString().replaceAll(nl,bs + "n",true)
 				headers:hdr
 				connection:"admin_zoho_crm_all"
 			];
