@@ -4,7 +4,6 @@ map hm_website_enquiry_to_crm(string payload)
 	// Creates/updates Account, Contact and a Deal in the "Hyperscale Media" pipeline,
 	// keyed on HM_Enquiry_Key (unique) so repeat events update the same deal.
 	out = Map();
-	conn = "admin_zoho_crm_all";
 	api = "https://www.zohoapis.com.au/crm/v6";
 	layoutId = "18484000000000631";
 	hdr = Map();
@@ -105,7 +104,7 @@ map hm_website_enquiry_to_crm(string payload)
 	[
 		url :api + "/Deals/search?criteria=" + encodeUrl("(HM_Enquiry_Key:equals:" + key + ")")
 		type :GET
-		connection:conn
+		connection:"admin_zoho_crm_all"
 	];
 	if(sr.toString().contains("\"data\""))
 	{
@@ -125,7 +124,7 @@ map hm_website_enquiry_to_crm(string payload)
 		[
 			url :api + "/Accounts/search?criteria=" + encodeUrl("(Account_Name:equals:" + safeName + ")")
 			type :GET
-			connection:conn
+			connection:"admin_zoho_crm_all"
 		];
 		if(ar.toString().contains("\"data\""))
 		{
@@ -151,7 +150,7 @@ map hm_website_enquiry_to_crm(string payload)
 				type :POST
 				parameters:ab.toString()
 				headers:hdr
-				connection:conn
+				connection:"admin_zoho_crm_all"
 			];
 			accId = ac.get("data").get(0).get("details").get("id").toString();
 		}
@@ -162,7 +161,7 @@ map hm_website_enquiry_to_crm(string payload)
 			[
 				url :api + "/Contacts/search?email=" + encodeUrl(email)
 				type :GET
-				connection:conn
+				connection:"admin_zoho_crm_all"
 			];
 			if(cr.toString().contains("\"data\""))
 			{
@@ -199,7 +198,7 @@ map hm_website_enquiry_to_crm(string payload)
 				type :POST
 				parameters:cb.toString()
 				headers:hdr
-				connection:conn
+				connection:"admin_zoho_crm_all"
 			];
 			contId = cc.get("data").get(0).get("details").get("id").toString();
 		}
@@ -226,7 +225,7 @@ map hm_website_enquiry_to_crm(string payload)
 			type :POST
 			parameters:db.toString()
 			headers:hdr
-			connection:conn
+			connection:"admin_zoho_crm_all"
 		];
 		r0 = dc.get("data").get(0);
 		code = ifnull(r0.get("code"),"").toString();
@@ -263,7 +262,7 @@ map hm_website_enquiry_to_crm(string payload)
 				type :POST
 				parameters:tb.toString()
 				headers:hdr
-				connection:conn
+				connection:"admin_zoho_crm_all"
 			];
 		}
 		else if(code == "DUPLICATE_DATA")
@@ -304,7 +303,7 @@ map hm_website_enquiry_to_crm(string payload)
 			type :PUT
 			parameters:ub.toString()
 			headers:hdr
-			connection:conn
+			connection:"admin_zoho_crm_all"
 		];
 		if(ifnull(uc.get("data").get(0).get("code"),"").toString() != "SUCCESS")
 		{
@@ -332,7 +331,7 @@ map hm_website_enquiry_to_crm(string payload)
 				type :POST
 				parameters:tb.toString()
 				headers:hdr
-				connection:conn
+				connection:"admin_zoho_crm_all"
 			];
 		}
 	}
